@@ -544,6 +544,31 @@ ndigits0zpb(x::XBU, b::Integer) = ndigits0zpb(x, Int(b))
 
 bitstring(x::XBI) = string(reinterpret(uinttype(typeof(x)), x), pad = 8*sizeof(x), base = 2)
 
+# Base.bitreverse was added in this version
+@static if VERSION < v"1.5.0-DEV.300"
+    export bitreverse
+
+    bitreverse(x::XBS) = _bitreverse(unsigned(x)) % typeof(x)
+    bitreverse(x::XBU) = _bitreverse(x)
+else
+    Base.bitreverse(x::XBS) = _bitreverse(unsigned(x)) % typeof(x)
+    Base.bitreverse(x::XBU) = _bitreverse(x)
+end
+
+function _bitreverse(x::T) where {T <: XBU}
+    # These are constant folded, and so computed at compile time
+    m1 = div(typemax(T), 0x3)
+    m2 = div(typemax(T), 0x5)
+    m4 = div(typemax(T), 0x11)
+
+    # Use same algorithm as Base.bitreverse
+    x = ((x & m1) << 1) | ((x >> 1) & m1)
+    x = ((x & m2) << 2) | ((x >> 2) & m2)
+    x = ((x & m4) << 4) | ((x >> 4) & m4)
+
+    # bswap uses an llvm intrinsic so is optimised
+    return bswap(x)
+end
 
 # * read/write
 

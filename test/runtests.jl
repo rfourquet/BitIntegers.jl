@@ -269,6 +269,32 @@ end
 end
 
 
+@testset "bitreverse" begin
+    for X in DataType[XInts..., MyInt8, MyUInt8, I32, U32, I64, U64,
+              TestBitIntegers.Int200, TestBitIntegers.UInt200]
+        U = unsigned(X)
+        nbits = 8 * sizeof(X)
+
+        @test bitreverse(zero(X)) === zero(X)
+        @test bitreverse(one(X)) === one(X) << (nbits - 1)
+        @test bitreverse(~zero(X)) === ~zero(X)
+
+        for x in Any[typemin(X), typemax(X), rand(X, 5)...]
+            y = @inferred bitreverse(x)
+            @test y isa X
+            @test bitstring(y) == reverse(bitstring(x))
+            @test bitreverse(y) === x
+        end
+    end
+
+    # Exhaustively check all byte patterns for both signednesses.
+    for i in 0:255, X in Any[MyInt8, MyUInt8]
+        x = reinterpret(X, UInt8(i))
+        @test bitstring(bitreverse(x)) == reverse(bitstring(UInt8(i)))
+    end
+end
+
+
 @testset "shift operations" begin
     vals = [rand(Int8, 10)..., rand(Int64, 10)..., rand(Int1024, 10)...]
     sh_cts = unique(i + j for i in [0, 32, 64, 128, 200, 256, 1024] for j in -20:20)
