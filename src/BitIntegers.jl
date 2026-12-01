@@ -45,6 +45,11 @@ else
     ispos(x) = Base.ispositive(x)
 end
 
+if VERSION > v"1.14-"
+    sizeof(::Type{T}) where T = Core.bitsizeof(T) ÷ 8
+    sizeof(::T) where T = sizeof(T)
+end
+
 
 # * types definition & aliases
 
@@ -62,6 +67,9 @@ macro define_integers(n::Int, SI=nothing, UI=nothing)
         throw(ArgumentError(
             "@define_integers requires exactly 1 or 3 arguments, got 2"))
     end
+
+    VERSION < v"1.14-" || n % 8 == 0 ||
+        throw(ArgumentError("number of bits must be a multiple of 8"))
 
     WSI = Symbol(:Int, 2n) # Wide
     WUI = Symbol(:UInt, 2n)
@@ -549,7 +557,7 @@ bitstring(x::XBI) = string(reinterpret(uinttype(typeof(x)), x), pad = 8*sizeof(x
 
 # write & read are used by serialize/deserialize
 
-write(s::IO, x::XBI) = write(s, Ref(x))
+write(s::IO, x::XBI) = unsafe_write(s, Ref(x), sizeof(x))
 
 # TODO: bad type signature, should not accept Union of XBIs
 function read(from::GenericIOBuffer, ::Type{T}) where {T<:XBI}
@@ -559,7 +567,9 @@ function read(from::GenericIOBuffer, ::Type{T}) where {T<:XBI}
 end
 
 function read(io::IO, ::Type{T}) where {T<:XBI}
-    return read!(io, Ref{T}(0))[]::T
+    x = Ref{T}(0)
+    unsafe_read(io, x, sizeof(T))
+    x[]
 end
 
 function peek(from::GenericIOBuffer, ::Type{T}) where {T<:XBI}
