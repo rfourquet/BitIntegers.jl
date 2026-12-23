@@ -9,6 +9,10 @@ module TestBitIntegers ########################################################
 
 using BitIntegers, Test
 
+if VERSION > v"1.14-"
+    using BitIntegers: sizeof
+end
+
 @define_integers 24
 @define_integers 24 I24 U24 # to test mixed operations with Int24
 @define_integers 200
@@ -43,7 +47,7 @@ end
 
 end # module TestBitIntegers ##################################################
 
-using .TestBitIntegers: Int24, UInt24, I24, U24, MyInt8, MyUInt8, I32, U32, I64, U64
+using .TestBitIntegers: Int24, UInt24, I24, U24, MyInt8, MyUInt8, I32, U32, I64, U64, sizeof
 
 const BInts = Base.BitInteger_types
 const XInts = (BitIntegers.BitInteger_types..., TestBitIntegers.UInt24, TestBitIntegers.Int24)
